@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1711">
+<title>Çınar Ağacı</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#0b1711;--panel:#13251a;--panel2:#1b3022;--text:#edf7ef;--muted:#9bb2a1;--green:#65d18a;--border:#294533;--input:#101f16}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+.app{display:flex;min-height:100vh}
+.sidebar{width:245px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--border);padding:18px;display:flex;flex-direction:column;gap:9px}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:17px}
+.brand-icon{font-size:32px}
+.brand h1{font-size:17px;margin:0}
+.brand small{color:var(--muted)}
+.nav-title{font-size:11px;color:var(--muted);margin:14px 4px 5px;text-transform:uppercase;letter-spacing:1px}
+.nav{border:1px solid transparent;background:transparent;color:var(--text);padding:12px;border-radius:10px;text-align:left;width:100%}
+.nav:hover,.nav.active{background:var(--panel2);border-color:var(--border)}
+.sidebar-note{margin-top:auto;color:var(--muted);font-size:11px;line-height:1.5}
+.main{flex:1;min-width:0;padding:25px;max-width:1500px;margin:auto;width:100%}
+.page{display:none}
+.page.active{display:block}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:23px}
+.topbar h2{margin:0;font-size:25px}
+.status{font-size:12px;color:var(--green)}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:15px;padding:18px;margin-bottom:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+h3{margin:0 0 12px}
+p{line-height:1.55}
+.muted{color:var(--muted)}
+input,textarea,select{width:100%;background:var(--input);border:1px solid var(--border);color:var(--text);border-radius:9px;padding:11px;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--green)}
+textarea{resize:vertical;min-height:100px}
+.btn{border:0;border-radius:9px;background:var(--green);color:#092014;padding:10px 14px;font-weight:bold}
+.btn.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--border)}
+.btn.danger{background:#753c3c;color:white}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.result{font-size:23px;font-weight:bold;margin-top:13px;overflow-wrap:anywhere}
+.chatbox{height:52vh;min-height:280px;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:12px;background:var(--input);border-radius:12px;border:1px solid var(--border)}
+.message{max-width:88%;padding:12px 14px;border-radius:13px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.message.user{align-self:flex-end;background:#245a38}
+.message.bot{align-self:flex-start;background:var(--panel2)}
+.chat-form{display:flex;gap:8px;margin-top:12px}
+.chat-form input{flex:1}
+.timeline{border-left:2px solid var(--green);margin:12px 0 12px 10px;padding-left:20px}
+.event{position:relative;padding:0 0 20px}
+.event:before{content:"";position:absolute;left:-27px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--green)}
+.event strong{color:var(--green)}
+#preview{width:100%;height:370px;background:white;border:0;border-radius:10px}
+.editor{font-family:Consolas,monospace;min-height:180px}
+.country-flag{font-size:65px}
+#worldMap{height:520px;width:100%;border-radius:12px;overflow:hidden;background:#dce8e2;z-index:1}
+.map-hint{font-size:12px;color:var(--muted);margin-top:9px}
+.search-result{padding:14px;border:1px solid var(--border);border-radius:10px;margin-top:10px;background:var(--panel2)}
+.search-result a{color:var(--green);font-weight:bold}
+.search-result p{margin:6px 0 0;color:var(--muted);font-size:13px}
+.footer{color:var(--muted);font-size:11px;text-align:center;margin-top:25px}
+@media(max-width:760px){
+.app{display:block}
+.sidebar{width:100%;padding:12px;display:block;border-right:0;border-bottom:1px solid var(--border)}
+.brand{margin-bottom:10px}
+.nav-title,.sidebar-note{display:none}
+.nav-list{display:flex;gap:6px;overflow-x:auto;padding-bottom:5px}
+.nav{white-space:nowrap;width:auto;padding:10px;font-size:12px}
+.main{padding:15px}
+.topbar h2{font-size:21px}
+.chat-form{flex-wrap:wrap}
+.chat-form input{min-width:100%}
+#worldMap{height:390px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+ <div class="brand">
+  <div class="brand-icon">🌳</div>
+  <div><h1>Çınar Ağacı</h1><small>Keşfet • Öğren • Üret</small></div>
+ </div>
+ <div class="nav-title">Ana menü</div>
+ <div class="nav-list">
+  <button class="nav active" data-page="chat">💬 Sohbet</button>
+  <button class="nav" data-page="tools">🧰 Araç Kutusu</button>
+  <button class="nav" data-page="time">⏳ Zaman Makinesi</button>
+  <button class="nav" data-page="explore">🌍 Dünya Haritası</button>
+  <button class="nav" data-page="code">💻 Kod Laboratuvarı</button>
+  <button class="nav" data-page="codeSearch">🔎 Kod Arama</button>
+ </div>
+ <div class="sidebar-note">Çınar Ağacı<br>Keşfet • Öğren • Üret</div>
+</aside>
+
+<main class="main">
+
+<section class="page active" id="page-chat">
+ <div class="topbar"><h2>💬 Sohbet</h2><span class="status">● Sistem hazır</span></div>
+ <div class="card">
+  <h3>Merhaba! 🌳</h3>
+  <p class="muted">Bir konu sorabilir veya sol menüden araçları açabilirsin.</p>
+ </div>
+ <div class="chatbox" id="chatMessages">
+  <div class="message bot">Merhaba! Ben Çınar Ağacı. Bugün ne öğrenmek istersin?</div>
+ </div>
+ <form class="chat-form" id="chatForm">
+  <input id="chatInput" placeholder="Bir soru yaz..." autocomplete="off">
+  <button class="btn" id="chatSend" type="submit">Gönder ➤</button>
+ </form>
+ <p class="muted" style="font-size:11px">Sohbet yanıtları mevcut /api/chat sunucuna gönderilir. Bu sürüm kendi başına yeni bir yapay zekâ oluşturmaz.</p>
+</section>
+
+<section class="page" id="page-tools">
+ <div class="topbar"><h2>🧰 Araç Kutusu</h2><span class="status">4 araç</span></div>
+ <div class="grid">
+  <div class="card">
+   <h3>🧮 Hesap Makinesi</h3>
+   <input id="calcInput" placeholder="Örnek: (25 + 5) * 3">
+   <div class="btn-row">
+    <button class="btn" onclick="calculate()">Hesapla</button>
+    <button class="btn secondary" onclick="document.getElementById('calcInput').value='';document.getElementById('calcResult').textContent='Sonuç: —'">Temizle</button>
+   </div>
+   <div class="result" id="calcResult">Sonuç: —</div>
+   <p class="muted" style="font-size:12px">+ − × ÷ ve parantez işlemleri.</p>
+  </div>
+
+  <div class="card">
+   <h3>⏱️ Kronometre</h3>
+   <div class="stopwatch" id="watch">00:00.0</div>
+   <div class="btn-row">
+    <button class="btn" onclick="startWatch()">Başlat</button>
+    <button class="btn secondary" onclick="stopWatch()">Durdur</button>
+    <button class="btn secondary" onclick="resetWatch()">Sıfırla</button>
+   </div>
+  </div>
+
+  <div class="card">
+   <h3>📏 Birim Dönüştürücü</h3>
+   <label class="muted">Değer</label>
+   <input type="number" id="unitValue" value="1">
+   <label class="muted">Dönüşüm</label>
+   <select id="unitType">
+    <option value="km-m">Kilometre → Metre</option>
+    <option value="m-km">Metre → Kilometre</option>
+    <option value="kg-g">Kilogram → Gram</option>
+    <option value="g-kg">Gram → Kilogram</option>
+    <option value="hour-min">Saat → Dakika</option>
+    <option value="min-sec">Dakika → Saniye</option>
+    <option value="c-f">Celsius → Fahrenheit</option>
+    <option value="f-c">Fahrenheit → Celsius</option>
+   </select>
+   <button class="btn" style="margin-top:10px" onclick="convertUnit()">Dönüştür</button>
+   <div class="result" id="unitResult">Sonuç: —</div>
+  </div>
+
+  <div class="card">
+   <h3>📝 Not Defteri</h3>
+   <textarea id="notes" placeholder="Notlarını buraya yaz..."></textarea>
+   <div class="btn-row">
+    <button class="btn" onclick="saveNotes()">Kaydet</button>
+    <button class="btn secondary" onclick="downloadNotes()">TXT indir</button>
+   </div>
+   <p class="muted" id="noteStatus">Notlar bu tarayıcıda saklanır.</p>
+  </div>
+ </div>
+</section>
+
+<section class="page" id="page-time">
+ <div class="topbar"><h2>⏳ Zaman Makinesi</h2><span class="status">Tarihî keşifler</span></div>
+ <div class="card">
+  <h3>Geçmişe yolculuk</h3>
+  <p class="muted">Aşağıdaki olaylar tarih sırasına göre listelenmiştir.</p>
+  <input id="timelineSearch" placeholder="Olay veya yıl ara..." oninput="filterTimeline()">
+ </div>
+ <div class="card"><div class="timeline" id="timeline"></div></div>
+</section>
+
+<section class="page" id="page-explore">
+ <div class="topbar"><h2>🌍 Dünya Haritası</h2><span class="status">Ülke ansiklopedisi</span></div>
+ <div class="card">
+  <h3>Dünyayı keşfet</h3>
+  <p class="muted">Haritadaki bir ülkeye tıkla veya aşağıdan ülke ara. Harita ve sınır verileri internet bağlantısı gerektirir.</p>
+  <input id="countrySearch" list="countryOptions" placeholder="Ülke adı yaz...">
+  <datalist id="countryOptions"></datalist>
+  <div class="btn-row">
+   <button class="btn secondary" onclick="findCountry()">Ülkeyi bul</button>
+   <button class="btn secondary" onclick="resetMapView()">Haritayı sıfırla</button>
+  </div>
+ </div>
+ <div class="card">
+  <div id="worldMap" aria-label="Etkileşimli dünya haritası"></div>
+  <div class="map-hint" id="mapStatus">Harita yükleniyor… Ülke sınırlarına tıklayabilirsin.</div>
+ </div>
+ <div class="card" id="countryInfo">
+  <p class="muted">Haritadan bir ülke seç.</p>
+ </div>
+ <div class="card">
+  <h3>Bilgi notu</h3>
+  <p class="muted">Harita tüm ülke sınırlarını gösterir. Başkent, dil ve para birimi gibi ayrıntılı bilgiler şu an örnek veri bulunan ülkelerde gösterilir; diğer ülkeler için ülke adı ve haritadaki konum bilgisi sunulur.</p>
+ </div>
+</section>
+
+<section class="page" id="page-code">
+ <div class="topbar"><h2>💻 Kod Laboratuvarı</h2><span class="status">Canlı önizleme</span></div>
+ <div class="card">
+  <h3>HTML</h3>
+  <textarea class="editor" id="htmlCode"><h1>Merhaba Dünya!</h1>
+<p>İlk web sayfamı yaptım.</p>
+<button onclick="alert('Merhaba!')">Bana tıkla</button></textarea>
+ </div>
+ <div class="card">
+  <h3>CSS</h3>
+  <textarea class="editor" id="cssCode">body {font-family:Arial;text-align:center;background:#e8f5e9;padding:40px}
+h1 {color:#18733c}
+button {padding:12px 20px;border:0;border-radius:8px;background:#27864a;color:white}</textarea>
+ </div>
+ <div class="card">
+  <h3>JavaScript</h3>
+  <textarea class="editor" id="jsCode">console.log("Çınar Ağacı Kod Laboratuvarı hazır!");</textarea>
+  <div class="btn-row">
+   <button class="btn" onclick="runCode()">▶ Çalıştır</button>
+   <button class="btn secondary" onclick="resetCode()">Örneği geri yükle</button>
+  </div>
+ </div>
+ <div class="card">
+  <h3>Canlı önizleme</h3>
+  <iframe id="preview" title="Kod önizleme" sandbox="allow-scripts"></iframe>
+ </div>
+ <div class="card">
+  <h3>📋 Konsol</h3>
+  <pre id="consoleOutput" style="white-space:pre-wrap;color:var(--green)">Kod çıktıları burada görünecek.</pre>
+ </div>
+</section>
+
+<section class="page" id="page-codeSearch">
+ <div class="topbar"><h2>🔎 Kod Arama</h2><span class="status">Web bağlantıları</span></div>
+ <div class="card">
+  <h3>İnternette kod örneği bul</h3>
+  <p class="muted">Aradığın kodu ve mümkünse programlama dilini yaz. Çınar Ağacı, ilgili kaynaklarda arama bağlantıları oluşturur. Sonuçların kendisi ilgili sitelerde açılır.</p>
+  <form id="codeSearchForm">
+   <input id="codeQuery" placeholder="Örnek: Godot 4 araba hareket kodu" required>
+   <div class="btn-row">
+    <select id="codeLanguage" aria-label="Programlama dili" style="max-width:260px">
+     <option value="auto">Dili otomatik / fark etmez</option>
+     <option value="Python">Python</option>
+     <option value="JavaScript">JavaScript</option>
+     <option value="HTML CSS">HTML / CSS</option>
+     <option value="GDScript">Godot GDScript</option>
+     <option value="C#">C#</option>
+     <option value="Java">Java</option>
+     <option value="C++">C++</option>
+     <option value="PHP">PHP</option>
+    </select>
+    <button class="btn" type="submit">Kod ara 🔎</button>
+   </div>
+  </form>
+ </div>
+ <div class="card">
+  <h3>Arama sonuçları</h3>
+  <div id="codeResults"><p class="muted">Arama yapmak için yukarıya bir konu yaz.</p></div>
+ </div>
+ <div class="card">
+  <h3>Kaynak bilgisi</h3>
+  <p class="muted">Bu özellik API anahtarı kullanmaz ve sitelerin arama sayfalarına bağlantı verir. GitHub, Google ve resmî dokümantasyon sitelerindeki sonuçları açıp kodun lisansını ve güvenilirliğini kontrol et. Çınar Ağacı bu bağlantıların içeriğini otomatik olarak doğrulamaz.</p>
+ </div>
+</section>
+
+<div class="footer">🌳 Çınar Ağacı • Kişisel keşif ve üretim alanı</div>
+</main>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// MENÜ
+document.querySelectorAll(".nav").forEach(button=>button.addEventListener("click",()=>{
+ const target=button.dataset.page;
+ document.querySelectorAll(".nav").forEach(x=>x.classList.remove("active"));
+ document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
+ button.classList.add("active");
+ const page=document.getElementById("page-"+target);
+ if(page)page.classList.add("active");
+ if(target==="explore"&&window.worldMapInstance)
+  setTimeout(()=>worldMapInstance.invalidateSize(),100);
+}));
+
+// SOHBET
+const chatForm=document.getElementById("chatForm");
+const chatInput=document.getElementById("chatInput");
+const chatMessages=document.getElementById("chatMessages");
+let conversation=[];
+
+function addMessage(text,type){
+ const div=document.createElement("div");
+ div.className="message "+type;
+ div.textContent=text;
+ chatMessages.appendChild(div);
+ chatMessages.scrollTop=chatMessages.scrollHeight;
+}
+
+chatForm.addEventListener("submit",async e=>{
+ e.preventDefault();
+ const question=chatInput.value.trim();
+ if(!question)return;
+ addMessage(question,"user");
+ conversation.push({role:"user",content:question});
+ chatInput.value="";
+ const sendButton=document.getElementById("chatSend");
+ sendButton.disabled=true;
+ try{
+  const response=await fetch("/api/chat",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({messages:conversation})
+  });
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"Sunucu yanıt vermedi.");
+  if(!data.reply)throw new Error("Yanıt boş geldi.");
+  conversation.push({role:"assistant",content:data.reply});
+  addMessage(data.reply,"bot");
+ }catch(error){
+  addMessage("Bağlantı hatası: "+error.message,"bot");
+ }finally{
+  sendButton.disabled=false;
+ }
+});
+
+// HESAP MAKİNESİ
+function calculate(){
+ const input=document.getElementById("calcInput").value.trim();
+ const output=document.getElementById("calcResult");
+ if(!input){output.textContent="Bir işlem yazmalısın.";return;}
+ if(!/^[0-9+\-*/().%\s]+$/.test(input)){
+  output.textContent="Geçersiz işlem.";return;
+ }
+ try{
+  const result=Function('"use strict";return ('+input+')')();
+  output.textContent=Number.isFinite(result)?"Sonuç: "+result:"Geçerli bir sonuç bulunamadı.";
+ }catch(e){
+  output.textContent="İşlem anlaşılamadı.";
+ }
+}
+
+// KRONOMETRE
+let watchStartTime=0;
+let watchElapsed=0;
+let watchInterval=null;
+
+function renderWatch(){
+ const total=watchElapsed+(watchStartTime?Date.now()-watchStartTime:0);
+ const minutes=Math.floor(total/60000);
+ const seconds=Math.floor(total/1000)%60;
+ const tenths=Math.floor(total/100)%10;
+ document.getElementById("watch").textContent=
+  String(minutes).padStart(2,"0")+":"+
+  String(seconds).padStart(2,"0")+"."+tenths;
+}
+function startWatch(){
+ if(watchInterval)return;
+ watchStartTime=Date.now();
+ watchInterval=setInterval(renderWatch,100);
+}
+function stopWatch(){
+ if(!watchInterval)return;
+ watchElapsed+=Date.now()-watchStartTime;
+ watchStartTime=0;
+ clearInterval(watchInterval);
+ watchInterval=null;
+ renderWatch();
+}
+function resetWatch(){
+ stopWatch();
+ watchElapsed=0;
+ renderWatch();
+}
+
+// BİRİM DÖNÜŞTÜRÜCÜ
+function convertUnit(){
+ const v=Number(document.getElementById("unitValue").value);
+ const type=document.getElementById("unitType").value;
+ const output=document.getElementById("unitResult");
+ if(document.getElementById("unitValue").value.trim()===""||!Number.isFinite(v)){
+  output.textContent="Geçerli değer gir.";
+  return;
+ }
+ const conversions={
+  "km-m":[v=>v*1000,"metre"],
+  "m-km":[v=>v/1000,"kilometre"],
+  "kg-g":[v=>v*1000,"gram"],
+  "g-kg":[v=>v/1000,"kilogram"],
+  "hour-min":[v=>v*60,"dakika"],
+  "min-sec":[v=>v*60,"saniye"],
+  "c-f":[v=>v*9/5+32,"°F"],
+  "f-c":[v=>(v-32)*5/9,"°C"]
+ };
+ const [fn,label]=conversions[type];
+ output.textContent="Sonuç: "+Number(fn(v).toFixed(4))+" "+label;
+}
+
+// NOT DEFTERİ
+const notes=document.getElementById("notes");
+try{
+ notes.value=localStorage.getItem("cinar_notes")||"";
+}catch(e){}
+
+function saveNotes(){
+ try{
+  localStorage.setItem("cinar_notes",notes.value);
+  document.getElementById("noteStatus").textContent="✓ Notların kaydedildi.";
+ }catch(e){
+  document.getElementById("noteStatus").textContent="Notlar kaydedilemedi.";
+ }
+}
+function downloadNotes(){
+ const blob=new Blob([notes.value],{type:"text/plain;charset=utf-8"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="cinar-agaci-notlarim.txt";
+ a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+// ZAMAN MAKİNESİ
+const events=[
+ {year:-3000,title:"Yazının gelişmesi",desc:"Mezopotamya'da erken yazı sistemleri kullanılmaya başladı."},
+ {year:-776,title:"İlk Olimpiyat Oyunları",desc:"Antik Yunan'da geleneksel Olimpiyat yarışmaları düzenlendi."},
+ {year:0,title:"Milat",desc:"Gregoryen takvim sisteminde başlangıç noktası olarak kullanılan tarih."},
+ {year:622,title:"Hicret",desc:"Hz. Muhammed ve Müslümanlar Mekke'den Medine'ye hicret etti."},
+ {year:1071,title:"Malazgirt Meydan Muharebesi",desc:"Büyük Selçuklu ordusu ile Bizans ordusu karşılaştı."},
+ {year:1299,title:"Osmanlı Beyliği'nin kuruluşu",desc:"Osmanlı Beyliği'nin kuruluşu geleneksel olarak bu yıla tarihlenir."},
+ {year:1453,title:"İstanbul'un fethi",desc:"Fatih Sultan Mehmet'in ordusu İstanbul'u fethetti."},
+ {year:1492,title:"Kolomb'un Atlantik yolculuğu",desc:"Kristof Kolomb Amerika kıtasına ulaştı."},
+ {year:1789,title:"Fransız Devrimi",desc:"Fransa'da büyük siyasi ve toplumsal değişimler başladı."},
+ {year:1881,title:"Mustafa Kemal Atatürk'ün doğumu",desc:"Mustafa Kemal Atatürk Selanik'te doğdu."},
+ {year:1923,title:"Türkiye Cumhuriyeti'nin ilanı",desc:"29 Ekim'de Cumhuriyet ilan edildi."},
+ {year:1969,title:"Ay'a ilk insanlı iniş",desc:"Apollo 11 göreviyle insanlar Ay yüzeyine ulaştı."},
+ {year:1991,title:"World Wide Web'in yaygınlaşmaya başlaması",desc:"Web teknolojisi kamuya açılarak gelişimini sürdürdü."},
+ {year:2022,title:"ChatGPT'nin tanıtılması",desc:"OpenAI, ChatGPT'yi kamuya sundu."}
+];
+
+function renderTimeline(list){
+ const root=document.getElementById("timeline");
+ root.replaceChildren();
+ list.forEach(event=>{
+  const div=document.createElement("div");
+  div.className="event";
+  const year=document.createElement("strong");
+  year.textContent=event.year<0?Math.abs(event.year)+" MÖ":String(event.year);
+  const title=document.createElement("h3");
+  title.textContent=event.title;
+  const desc=document.createElement("p");
+  desc.className="muted";
+  desc.textContent=event.desc;
+  div.append(year,title,desc);
+  root.appendChild(div);
+ });
+}
+function filterTimeline(){
+ const q=document.getElementById("timelineSearch").value.toLocaleLowerCase("tr");
+ renderTimeline(events.filter(e=>(e.title+" "+e.year+" "+e.desc).toLocaleLowerCase("tr").includes(q)));
+}
+renderTimeline(events);
+
+// ÜLKE VERİLERİ
+const countries=[
+{name:"Türkiye",flag:"🇹🇷",capital:"Ankara",continent:"Asya ve Avrupa",language:"Türkçe",currency:"Türk lirası",iso:"TUR"},
+{name:"Almanya",flag:"🇩🇪",capital:"Berlin",continent:"Avrupa",language:"Almanca",currency:"Euro",iso:"DEU"},
+{name:"Fransa",flag:"🇫🇷",capital:"Paris",continent:"Avrupa",language:"Fransızca",currency:"Euro",iso:"FRA"},
+{name:"Japonya",flag:"🇯🇵",capital:"Tokyo",continent:"Asya",language:"Japonca",currency:"Japon yeni",iso:"JPN"},
+{name:"Amerika Birleşik Devletleri",flag:"🇺🇸",capital:"Washington, DC",continent:"Kuzey Amerika",language:"İngilizce (yaygın)",currency:"ABD doları",iso:"USA"},
+{name:"Brezilya",flag:"🇧🇷",capital:"Brasília",continent:"Güney Amerika",language:"Portekizce",currency:"Brezilya reali",iso:"BRA"},
+{name:"Mısır",flag:"🇪🇬",capital:"Kahire",continent:"Afrika",language:"Arapça",currency:"Mısır lirası",iso:"EGY"},
+{name:"Avustralya",flag:"🇦🇺",capital:"Canberra",continent:"Okyanusya",language:"İngilizce",currency:"Avustralya doları",iso:"AUS"},
+{name:"İtalya",flag:"🇮🇹",capital:"Roma",continent:"Avrupa",language:"İtalyanca",currency:"Euro",iso:"ITA"},
+{name:"Kanada",flag:"🇨🇦",capital:"Ottawa",continent:"Kuzey Amerika",language:"İngilizce ve Fransızca",currency:"Kanada doları",iso:"CAN"},
+{name:"Çin",flag:"🇨🇳",capital:"Pekin",continent:"Asya",language:"Standart Çince",currency:"Renminbi (yuan)",iso:"CHN"},
+{name:"İspanya",flag:"🇪🇸",capital:"Madrid",continent:"Avrupa",language:"İspanyolca",currency:"Euro",iso:"ESP"}
+];
+
+const countryOptions=document.getElementById("countryOptions");
+countries.forEach(c=>{
+ const o=document.createElement("option");
+ o.value=c.name;
+ countryOptions.appendChild(o);
+});
+
+function showCountry(c,extraName=""){
+ const info=document.getElementById("countryInfo");
+ info.replaceChildren();
+ const flag=document.createElement("div");
+ flag.className="country-flag";
+ flag.textContent=c?.flag||"🌍";
+ const title=document.createElement("h2");
+ title.textContent=c?.name||extraName||"Seçilen ülke";
+ info.append(flag,title);
+ const details=c?[
+  ["Başkent",c.capital],
+  ["Kıta",c.continent],
+  ["Dil",c.language],
+  ["Para birimi",c.currency]
+ ]:[["Bilgi","Bu ülke haritada gösteriliyor; ayrıntılı ülke verileri henüz eklenmedi."]];
+ details.forEach(([k,v])=>{
+  const p=document.createElement("p");
+  const b=document.createElement("b");
+  b.textContent=k+": ";
+  p.append(b,document.createTextNode(v));
+  info.appendChild(p);
+ });
+}
+
+function findCountry(){
+ const q=document.getElementById("countrySearch").value.trim().toLocaleLowerCase("tr");
+ if(!q)return;
+ const found=countries.find(c=>c.name.toLocaleLowerCase("tr")===q||c.name.toLocaleLowerCase("tr").includes(q));
+ if(found&&window.worldGeoLayer){
+  const layer=window.worldGeoLayer.getLayers().find(l=>String(l.feature.properties.ISO_A3||l.feature.properties.ADM0_A3||"")===found.iso);
+  if(layer){
+   worldMapInstance.fitBounds(layer.getBounds(),{padding:[30,30]});
+   layer.fire("click");
+  }else showCountry(found);
+ }else{
+  const layer=window.worldGeoLayer?.getLayers().find(l=>(l.feature.properties.NAME||l.feature.properties.ADMIN||"").toLocaleLowerCase("tr").includes(q));
+  if(layer){
+   worldMapInstance.fitBounds(layer.getBounds(),{padding:[30,30]});
+   layer.fire("click");
+  }else showCountry(null,document.getElementById("countrySearch").value);
+ }
+}
+
+function resetMapView(){
+ if(window.worldMapInstance)worldMapInstance.setView([20,0],2);
+}
+
+// HARİTA
+function initWorldMap(){
+ const status=document.getElementById("mapStatus");
+ if(!window.L){
+  status.textContent="Harita kütüphanesi yüklenemedi. İnternet bağlantını kontrol et.";
+  return;
+ }
+ const map=L.map("worldMap",{worldCopyJump:true,minZoom:1}).setView([20,0],2);
+ window.worldMapInstance=map;
+ L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+  attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+  maxZoom:7
+ }).addTo(map);
+
+ const geoUrl="https://raw.githubusercontent.com/datasets/geo-countries/master/data/countries.geojson";
+ fetch(geoUrl).then(r=>{
+  if(!r.ok)throw new Error("Ülke sınırları alınamadı.");
+  return r.json();
+ }).then(data=>{
+  const layer=L.geoJSON(data,{
+   style:()=>({color:"#294533",weight:1,fillColor:"#65a879",fillOpacity:.55}),
+   onEachFeature:(feature,lyr)=>{
+    const props=feature.properties||{};
+    const name=props.ADMIN||props.name||props.NAME||"Bilinmeyen ülke";
+    lyr.bindTooltip(name,{sticky:true});
+    lyr.on("mouseover",()=>lyr.setStyle({fillColor:"#65d18a",fillOpacity:.85,weight:2}));
+    lyr.on("mouseout",()=>window.worldGeoLayer.resetStyle(lyr));
+    lyr.on("click",()=>{
+     const iso=props.ISO_A3||props.ADM0_A3||props["ISO3166-1-Alpha-3"]||"";
+     const known=countries.find(c=>c.iso===iso);
+     document.getElementById("countrySearch").value=known?.name||name;
+     showCountry(known,name);
+    });
+   }
+  }).addTo(map);
+  window.worldGeoLayer=layer;
+  status.textContent="Harita hazır. Ülkelere tıklayarak seçebilirsin.";
+  map.fitWorld();
+ }).catch(err=>{
+  status.textContent="Harita verisi yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile. ("+err.message+")";
+ });
+}
+initWorldMap();
+document.getElementById("countrySearch").addEventListener("keydown",e=>{
+ if(e.key==="Enter")findCountry();
+});
+
+// KOD ARAMA
+document.getElementById("codeSearchForm").addEventListener("submit",e=>{
+ e.preventDefault();
+ const query=document.getElementById("codeQuery").value.trim();
+ const language=document.getElementById("codeLanguage").value;
+ if(!query)return;
+ const q=(language==="auto"?"":language+" ")+query;
+
+ const results=[
+  {
+   title:"GitHub — Kod depoları",
+   desc:"Açık kaynak projeleri ve kod depolarında ara.",
+   url:"https://github.com/search?q="+encodeURIComponent(q)+"&type=repositories"
+  },
+  {
+   title:"GitHub — Kod örnekleri",
+   desc:"GitHub üzerinde kod dosyalarını ara. Kod arama özellikleri için oturum açman gerekebilir.",
+   url:"https://github.com/search?q="+encodeURIComponent(q)+"&type=code"
+  },
+  {
+   title:"Google — Kod araması",
+   desc:"Web üzerindeki öğreticileri, örnekleri ve çözümleri ara.",
+   url:"https://www.google.com/search?q="+encodeURIComponent(q+" code example")
+  },
+  {
+   title:"Stack Overflow",
+   desc:"Programlama soruları ve topluluk yanıtlarında ara.",
+   url:"https://stackoverflow.com/search?q="+encodeURIComponent(q)
+  },
+  {
+   title:"Resmî dokümantasyon",
+   desc:"MDN web belgelerinde ara. Özellikle HTML, CSS ve JavaScript için uygundur.",
+   url:"https://developer.mozilla.org/en-US/search?q="+encodeURIComponent(query)
+  }
+ ];
+
+ const root=document.getElementById("codeResults");
+ root.replaceChildren();
+ const intro=document.createElement("p");
+ intro.className="muted";
+ intro.textContent='"'+query+'" için bağlantılar hazırlandı. Bir sonucu açarak aramayı tamamla.';
+ root.appendChild(intro);
+
+ results.forEach(item=>{
+  const box=document.createElement("div");
+  box.className="search-result";
+  const a=document.createElement("a");
+  a.href=item.url;
+  a.target="_blank";
+  a.rel="noopener noreferrer";
+  a.textContent=item.title;
+  const p=document.createElement("p");
+  p.textContent=item.desc;
+  box.append(a,p);
+  root.appendChild(box);
+ });
+});
+
+// KOD LABORATUVARI
+const defaultHTML="<h1>Merhaba Dünya!</h1>\n<p>İlk web sayfamı yaptım.</p>\n<button onclick=\"alert('Merhaba!')\">Bana tıkla</button>";
+
+const defaultCSS=`body{
+ font-family:Arial;
+ text-align:center;
+ background:#e8f5e9;
+ padding:40px;
+}
+h1{color:#18733c}
+button{
+ padding:12px 20px;
+ border:0;
+ border-radius:8px;
+ background:#27864a;
+ color:white;
+}`;
+
+const defaultJS='console.log("Çınar Ağacı Kod Laboratuvarı hazır!");';
+
+function runCode(){
+ const html=document.getElementById("htmlCode").value;
+ const css=document.getElementById("cssCode").value;
+ const js=document.getElementById("jsCode").value;
+ const output=document.getElementById("consoleOutput");
+ output.textContent="Kod çalıştırıldı. Konsol mesajları burada görünür.";
+
+ const safeJS=js.replace(/<\/script/gi,"<\\/script");
+ const safeCSS=css.replace(/<\/style/gi,"<\\/style");
+
+ const doc='<!DOCTYPE html><html><head><meta charset="UTF-8"><style>'+
+ safeCSS+
+ '</style></head><body>'+
+ html+
+ '<script>console.log=(...args)=>{parent.postMessage({type:"cinar-console",message:args.map(x=>String(x)).join(" ")},"*")};window.onerror=(m)=>parent.postMessage({type:"cinar-console",message:"Hata: "+m},"*");<\/script>'+
+ '<script>'+safeJS+'<\/script></body></html>';
+
+ document.getElementById("preview").srcdoc=doc;
+}
+
+window.addEventListener("message",event=>{
+ if(event.source!==document.getElementById("preview").contentWindow)return;
+ if(event.data&&event.data.type==="cinar-console"){
+  const output=document.getElementById("consoleOutput");
+  output.textContent+=(output.textContent?"\n":"")+event.data.message;
+ }
+});
+
+function resetCode(){
+ document.getElementById("htmlCode").value=defaultHTML;
+ document.getElementById("cssCode").value=defaultCSS;
+ document.getElementById("jsCode").value=defaultJS;
+ runCode();
+}
+
+runCode();
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+ÇINAR AĞACI - GERÇEK YAPAY ZEKÂ SÜRÜMÜ
+
+GEREKENLER
+- Node.js (LTS)
+- OpenAI API erişimi ve API anahtarı
+- API kullanımı ücretli olabilir. API hesabı/anahtarı ve olası ödemeler için ebeveyn/veli yardımı alın.
+
+KURULUM (Windows)
+1. Bu klasörü bilgisayarına çıkar.
+2. Klasörün içinde adres çubuğuna cmd yazıp Enter'a bas.
+3. npm install yazıp Enter'a bas.
+4. .env.example dosyasının kopyasını oluştur ve kopyanın adını .env yap.
+5. .env dosyasını Not Defteri ile aç. OPENAI_API_KEY= satırına API anahtarını girip kaydet.
+   Anahtarı kimseyle paylaşma; HTML dosyasına yazma.
+6. npm start yazıp Enter'a bas.
+7. Tarayıcıda http://localhost:3000 adresini aç.
+
+NOTLAR
+- index.html doğrudan çift tıklanarak açılmaz; sunucu üzerinden açılmalıdır.
+- API anahtarı sunucuda .env içinde kalır.
+- API erişimi, model erişimi ve kullanım ücretleri hesabına bağlıdır.
+- Yayına almak istersen sunucuya güvenli ortam değişkeni ekleyebilen bir hosting gerekir.

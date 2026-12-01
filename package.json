@@ -1,0 +1,16 @@
+{
+  "name": "cinar-agaci-ai",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/cli": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "express": "^5.1.0",
+    "openai": "^5.20.0"
+  }
+}
